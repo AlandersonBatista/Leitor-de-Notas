@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Controle de Notas - QR + Foto</title>
+
+    <meta name="theme-color" content="#121212" />
+
+    <style>
+:root {
+    --bg-color: #121212;
+    --bg-card: #1e1e1e;
+    --bg-input: #242424;
+    --border-color: #333;
+    --text-color: #f5f5f5;
+    --muted-text: #aaaaaa;
+    --accent: #00b894;
+    --accent-soft: #00b89433;
+    --danger: #d63031;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    min-height: 100vh;
+}
+
+.app-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border-color);
+    text-align: center;
+}
+
+.app-header h1 {
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+}
+
+.app-header p {
+    font-size: 0.9rem;
+    color: var(--muted-text);
+}
+
+.app-main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.card {
+    background-color: var(--bg-card);
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+}
+
+.card h2 {
+    font-size: 1.2rem;
+    margin-bottom: 12px;
+}
+
+.form-group {
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+label {
+    font-size: 0.9rem;
+}
+
+input[type="text"],
+input[type="date"] {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 8px;
+    color: var(--text-color);
+}
+
+input::placeholder {
+    color: var(--muted-text);
+}
+
+input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+    border: none;
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.05s ease;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+}
+
+.btn-secondary {
+    background-color: #2d3436;
+    color: var(--text-color);
+}
+
+.btn-danger {
+    background-color: #d63031;
+    color: #fff;
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.btn-danger:active {
+    transform: scale(0.98);
+}
+
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* QR Scanner */
+.qr-container {
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    padding: 8px;
+    margin-top: 8px;
+}
+
+#video {
+    width: 100%;
+    max-height: 260px;
+    border-radius: 6px;
+    background-color: #000;
+}
+
+.qr-status {
+    font-size: 0.8rem;
+    color: var(--muted-text);
+    margin-top: 4px;
+}
+
+.qr-text {
+    font-size: 0.75rem;
+    color: var(--muted-text);
+    margin-top: 4px;
+    word-break: break-all;
+}
+
+/* Prévia da imagem da nota */
+.preview-container {
+    margin-top: 8px;
+    border-radius: 6px;
+    border: 1px dashed var(--border-color);
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 80px;
+}
+
+#previewPlaceholder {
+    font-size: 0.8rem;
+    color: var(--muted-text);
+}
+
+#previewImagem {
+    max-height: 80px;
+    border-radius: 4px;
+    display: none;
+}
+
+/* Tabela de notas */
+.table-wrapper {
+    max-height: 300px;
+    overflow: auto;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+thead {
+    background-color: #181818;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+th, td {
+    padding: 8px;
+    border-bottom: 1px solid var(--border-color);
+    text-align: left;
+    vertical-align: middle;
+}
+
+tbody tr:nth-child(even) {
+    background-color: #181818;
+}
+
+.empty-state {
+    font-size: 0.85rem;
+    color: var(--muted-text);
+    margin-bottom: 8px;
+}
+
+/* modal imagem */
+.modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal.open {
+    display: flex;
+}
+
+.modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+}
+
+.modal-content {
+    position: relative;
+    background-color: #000;
+    padding: 8px;
+    border-radius: 8px;
+    max-width: 95vw;
+    max-height: 90vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content img {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: 4px;
+}
+
+.modal-close {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    border: none;
+    background: transparent;
+    color: #fff;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.hint-text {
+    font-size: 0.75rem;
+    color: var(--muted-text);
+    margin-top: 2px;
+}
+    </style>
+
+    <!-- jsQR para leitura de QR Code -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+</head>
+<body>
+<header class="app-header">
+    <h1>Controle de Notas</h1>
+    <p>Leia o QR Code da nota e salve valor + evidência localmente.</p>
+</header>
+
+<main class="app-main">
+    <section class="card">
+        <h2>Nova Nota / Cupom</h2>
+
+        <div class="form-group">
+            <label for="inputEstabelecimento">Estabelecimento (opcional)</label>
+            <input type="text" id="inputEstabelecimento" placeholder="Ex.: Supermercado X" />
+        </div>
+
+        <div class="form-group">
+            <label for="inputData">Data</label>
+            <input type="date" id="inputData" />
+        </div>
+
+        <div class="form-group">
+            <label for="inputValor">Valor Total (R$)</label>
+            <input type="text" id="inputValor" placeholder="Lido pelo QR ou digitado" />
+            <small class="hint-text">
+                Prioridade: QR Code. Se não funcionar, você pode digitar manualmente.
+            </small>
+        </div>
+
+        <div class="form-group">
+            <label>QR Code da Nota</label>
+            <div class="button-row">
+                <button id="btnIniciarQr" class="btn-secondary">Iniciar leitura do QR</button>
+                <button id="btnPararQr" class="btn-danger">Parar leitura</button>
+            </div>
+
+            <div class="qr-container">
+                <video id="video" playsinline></video>
+                <div id="qrStatus" class="qr-status">
+                    Câmera parada. Clique em "Iniciar leitura do QR".
+                </div>
+                <div id="qrConteudo" class="qr-text"></div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Foto / Evidência da Nota</label>
+            <input type="file" id="inputFoto" accept="image/*" capture="environment" style="display:none" />
+            <button id="btnFoto" class="btn-secondary">Tirar Foto / Escolher Imagem</button>
+
+            <div class="preview-container">
+                <span id="previewPlaceholder">Nenhuma imagem selecionada.</span>
+                <img id="previewImagem" alt="Prévia da nota" />
+            </div>
+            <small class="hint-text">A foto será armazenada junto com os dados da nota no dispositivo.</small>
+        </div>
+
+        <button id="btnSalvar" class="btn-primary">Salvar Nota Localmente</button>
+    </section>
+
+    <section class="card">
+        <h2>Notas Salvas (local)</h2>
+        <div id="listaNotasVazia" class="empty-state">
+            Nenhuma nota cadastrada ainda.
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Estab.</th>
+                    <th>Valor (R$)</th>
+                    <th>Nota</th>
+                </tr>
+                </thead>
+                <tbody id="tabelaNotasBody"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<div id="modalImagem" class="modal">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-content">
+        <button id="modalFechar" class="modal-close">&times;</button>
+        <img id="modalImagemFoto" alt="Nota completa" />
+    </div>
+</div>
+
+<script>
+// ======================= IndexedDB simples ==========================
+const DB_NAME = 'notas-qr-db';
+const DB_VERSION = 1;
+const STORE_NAME = 'notas';
+
+function abrirBanco() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                const store = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                store.createIndex('dataLancamento', 'dataLancamento', { unique: false });
+            }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function adicionarNota(nota) {
+    const db = await abrirBanco();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const r = store.add(nota);
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+    });
+}
+
+async function listarNotas() {
+    const db = await abrirBanco();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const notas = [];
+        const r = store.openCursor();
+        r.onsuccess = e => {
+            const cur = e.target.result;
+            if (cur) {
+                notas.push(cur.value);
+                cur.continue();
+            } else {
+                resolve(notas);
+            }
+        };
+        r.onerror = () => reject(r.error);
+    });
+}
+
+// ======================= DOM refs ==========================
+const inputEstabelecimento = document.getElementById('inputEstabelecimento');
+const inputData = document.getElementById('inputData');
+const inputValor = document.getElementById('inputValor');
+
+const btnIniciarQr = document.getElementById('btnIniciarQr');
+const btnPararQr = document.getElementById('btnPararQr');
+const video = document.getElementById('video');
+const qrStatus = document.getElementById('qrStatus');
+const qrConteudo = document.getElementById('qrConteudo');
+
+const inputFoto = document.getElementById('inputFoto');
+const btnFoto = document.getElementById('btnFoto');
+const previewPlaceholder = document.getElementById('previewPlaceholder');
+const previewImagem = document.getElementById('previewImagem');
+
+const btnSalvar = document.getElementById('btnSalvar');
+const listaNotasVazia = document.getElementById('listaNotasVazia');
+const tabelaNotasBody = document.getElementById('tabelaNotasBody');
+
+const modalImagem = document.getElementById('modalImagem');
+const modalBackdrop = document.getElementById('modalBackdrop');
+const modalFechar = document.getElementById('modalFechar');
+const modalImagemFoto = document.getElementById('modalImagemFoto');
+
+let imagemAtualBase64 = null;
+
+// Data de hoje
+(function setDataHoje() {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+    inputData.value = `${ano}-${mes}-${dia}`;
+})();
+
+// ======================= QR Code scanning ==========================
+let stream = null;
+let scanAtivo = false;
+let scanLoopId = null;
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d');
+
+function setQrStatus(msg, isError = false) {
+    qrStatus.textContent = msg;
+    qrStatus.style.color = isError ? '#ff7675' : '#aaaaaa';
+}
+
+function parseValorUniversal(v) {
+    if (!v) return null;
+    let s = v.replace(/\s/g, '');
+    const lastComma = s.lastIndexOf(',');
+    const lastDot = s.lastIndexOf('.');
+    if (lastComma === -1 && lastDot === -1) return null;
+    const sep = lastComma > lastDot ? ',' : '.';
+    if (sep === ',') {
+        s = s.replace(/\./g, '');
+        s = s.replace(',', '.');
+    } else {
+        s = s.replace(/,/g, '');
+    }
+    const num = Number(s);
+    return isNaN(num) ? null : num;
+}
+
+// tenta achar valor total em padrões comuns de NF-e
+function extrairValorTotalDeQr(texto) {
+    if (!texto) return null;
+
+    // Tentativas típicas: vNF, vTot, v=, vT=
+    const padroes = [
+        /vNF=([\d.,]+)/i,
+        /vT=\s*([\d.,]+)/i,
+        /vTot(?:al)?=([\d.,]+)/i,
+        /VALOR(?:_?TOTAL)?=([\d.,]+)/i
+    ];
+
+    for (const rx of padroes) {
+        const m = texto.match(rx);
+        if (m && m[1]) {
+            const n = parseValorUniversal(m[1]);
+            if (n !== null) return { texto: m[1], numero: n };
+        }
+    }
+
+    // fallback: pega o MAIOR valor numérico do texto
+    const todos = [];
+    const rxNum = /(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})|(\d+[.,]\d{2})/g;
+    let m;
+    while ((m = rxNum.exec(texto)) !== null) {
+        todos.push(m[0]);
+    }
+    if (!todos.length) return null;
+
+    let melhorTexto = null;
+    let melhorNumero = 0;
+    for (const t of todos) {
+        const n = parseValorUniversal(t);
+        if (n !== null && n > melhorNumero) {
+            melhorNumero = n;
+            melhorTexto = t;
+        }
+    }
+    if (!melhorTexto) return null;
+    return { texto: melhorTexto, numero: melhorNumero };
+}
+
+async function iniciarCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' }
+        });
+        video.srcObject = stream;
+        await video.play();
+        scanAtivo = true;
+        setQrStatus('Aponte a câmera para o QR Code da nota...');
+        loopScan();
+    } catch (err) {
+        console.error(err);
+        setQrStatus('Erro ao acessar câmera. Verifique permissões.', true);
+    }
+}
+
+function pararCamera() {
+    scanAtivo = false;
+    if (scanLoopId) cancelAnimationFrame(scanLoopId);
+    if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+    }
+    video.srcObject = null;
+    setQrStatus('Câmera parada. Clique em "Iniciar leitura do QR".');
+}
+
+function loopScan() {
+    if (!scanAtivo) return;
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        const w = video.videoWidth;
+        const h = video.videoHeight;
+        if (w && h) {
+            canvas.width = w;
+            canvas.height = h;
+            ctx.drawImage(video, 0, 0, w, h);
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const code = jsQR(imgData.data, imgData.width, imgData.height, {
+                inversionAttempts: 'dontInvert'
+            });
+            if (code && code.data) {
+                scanAtivo = false;
+                setQrStatus('QR Code lido com sucesso!');
+                qrConteudo.textContent = code.data;
+
+                // captura frame atual como evidência (se ainda não tiver foto manual)
+                imagemAtualBase64 = canvas.toDataURL('image/jpeg', 0.8);
+                previewImagem.src = imagemAtualBase64;
+                previewImagem.style.display = 'block';
+                previewPlaceholder.style.display = 'none';
+
+                const r = extrairValorTotalDeQr(code.data);
+                if (r) {
+                    inputValor.value = r.texto;
+                }
+
+                // para câmera
+                pararCamera();
+                return;
+            }
+        }
+    }
+    scanLoopId = requestAnimationFrame(loopScan);
+}
+
+// botões de QR
+btnIniciarQr.addEventListener('click', () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setQrStatus('Navegador não suporta câmera via JS.', true);
+        return;
+    }
+    if (!scanAtivo) {
+        qrConteudo.textContent = '';
+        iniciarCamera();
+    }
+});
+
+btnPararQr.addEventListener('click', () => {
+    pararCamera();
+});
+
+// ======================= foto evidência manual ==========================
+btnFoto.addEventListener('click', () => {
+    inputFoto.click();
+});
+
+inputFoto.addEventListener('change', () => {
+    const file = inputFoto.files && inputFoto.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        imagemAtualBase64 = e.target.result;
+        previewImagem.src = imagemAtualBase64;
+        previewImagem.style.display = 'block';
+        previewPlaceholder.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+});
+
+// ======================= salvar nota ==========================
+btnSalvar.addEventListener('click', async () => {
+    const estabelecimento = inputEstabelecimento.value.trim() || null;
+    const dataStr = inputData.value;
+    const valorStr = inputValor.value.trim();
+
+    if (!dataStr) {
+        alert('Informe a data da nota.');
+        return;
+    }
+    if (!valorStr) {
+        alert('Informe ou leia o valor da nota.');
+        return;
+    }
+    if (!imagemAtualBase64) {
+        if (!confirm('Você não anexou nenhuma imagem. Deseja salvar mesmo assim?')) {
+            return;
+        }
+    }
+
+    const valorNumero = parseValorUniversal(valorStr);
+    if (valorNumero === null) {
+        if (!confirm('Não consegui converter o valor para número. Deseja salvar mesmo assim?')) {
+            return;
+        }
+    }
+
+    const nota = {
+        estabelecimento,
+        dataLancamento: dataStr,
+        valorTexto: valorStr,
+        valorNumero: valorNumero,
+        imagemBase64: imagemAtualBase64 || null,
+        criadoEm: new Date().toISOString()
+    };
+
+    try {
+        await adicionarNota(nota);
+        await carregarNotasTabela();
+        limparFormulario();
+        alert('Nota salva localmente.');
+    } catch (err) {
+        console.error(err);
+        alert('Erro ao salvar nota.');
+    }
+});
+
+function limparFormulario() {
+    inputEstabelecimento.value = '';
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+    inputData.value = `${ano}-${mes}-${dia}`;
+    inputValor.value = '';
+    imagemAtualBase64 = null;
+    previewImagem.src = '';
+    previewImagem.style.display = 'none';
+    previewPlaceholder.style.display = 'inline';
+}
+
+// ======================= tabela ==========================
+async function carregarNotasTabela() {
+    const notas = await listarNotas();
+    tabelaNotasBody.innerHTML = '';
+
+    if (!notas.length) {
+        listaNotasVazia.style.display = 'block';
+        return;
+    }
+    listaNotasVazia.style.display = 'none';
+
+    notas.sort((a, b) => {
+        if (a.dataLancamento === b.dataLancamento) {
+            return (a.criadoEm || '').localeCompare(b.criadoEm || '');
+        }
+        return (a.dataLancamento || '').localeCompare(b.dataLancamento || '');
+    });
+
+    for (const n of notas) {
+        const tr = document.createElement('tr');
+
+        const tdData = document.createElement('td');
+        tdData.textContent = formatarData(n.dataLancamento);
+
+        const tdEstab = document.createElement('td');
+        tdEstab.textContent = n.estabelecimento || '-';
+
+        const tdValor = document.createElement('td');
+        tdValor.textContent = n.valorNumero != null
+            ? n.valorNumero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : n.valorTexto || '-';
+
+        const tdNota = document.createElement('td');
+        const btnVer = document.createElement('button');
+        btnVer.textContent = 'Ver Nota';
+        btnVer.className = 'btn-secondary';
+        btnVer.addEventListener('click', () => abrirModalImagem(n.imagemBase64));
+        tdNota.appendChild(btnVer);
+
+        tr.appendChild(tdData);
+        tr.appendChild(tdEstab);
+        tr.appendChild(tdValor);
+        tr.appendChild(tdNota);
+
+        tabelaNotasBody.appendChild(tr);
+    }
+}
+
+function formatarData(d) {
+    if (!d) return '-';
+    const [ano, mes, dia] = d.split('-');
+    return `${dia}/${mes}/${ano}`;
+}
+
+// ======================= modal imagem ==========================
+function abrirModalImagem(base64) {
+    if (!base64) {
+        alert('Esta nota não possui imagem salva.');
+        return;
+    }
+    modalImagemFoto.src = base64;
+    modalImagem.classList.add('open');
+}
+
+function fecharModal() {
+    modalImagem.classList.remove('open');
+    modalImagemFoto.src = '';
+}
+
+modalBackdrop.addEventListener('click', fecharModal);
+modalFechar.addEventListener('click', fecharModal);
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') fecharModal();
+});
+
+// inicializa
+carregarNotasTabela();
+</script>
+</body>
+</html>
